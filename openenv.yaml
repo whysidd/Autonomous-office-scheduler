@@ -1,0 +1,155 @@
+# ==============================================================================
+# openenv.yaml — autonomous_office_scheduler
+# Meta PyTorch OpenEnv Hackathon
+# ==============================================================================
+# Validate locally (correct command — NOT python -m openenv):
+#   openenv validate --verbose
+#
+# Run server locally:
+#   openenv serve --reload
+#
+# Run against the hackathon judge:
+#   openenv submit --env autonomou_office_scheduler
+# ==============================================================================
+
+spec_version: 1
+
+# ------------------------------------------------------------------------------
+# Identity
+# ------------------------------------------------------------------------------
+name: autonomou_office_scheduler          # must match the registered space name
+display_name: "Autonomous Office Scheduler"
+description: >
+  A reinforcement learning environment for training agents to autonomously
+  manage office calendars, alarms, and staff communication.
+  Supports three progressive hackathon tasks: easy booking, alarm management,
+  and complex multi-step rescheduling with boss notification.
+version: "0.1.0"
+authors:
+  - name: "Your Name"
+    email: "you@example.com"
+
+# ------------------------------------------------------------------------------
+# Runtime — FastAPI server
+# ------------------------------------------------------------------------------
+type: space
+runtime: fastapi
+app: server.app:app                       # module path : FastAPI instance name
+port: 8000
+host: "0.0.0.0"                           # bind all interfaces inside Docker
+
+# ------------------------------------------------------------------------------
+# Environment factory
+# Points the OpenEnv harness to the callable that constructs your environment.
+# ------------------------------------------------------------------------------
+environment:
+  module: server.autonomous_office_scheduler_environment
+  factory: make_environment               # module-level factory function
+
+# ------------------------------------------------------------------------------
+# Schema registration
+# Links the three OpenEnv base types to your Pydantic v2 models.
+# These are validated by `openenv validate` against the base-class contracts.
+# ------------------------------------------------------------------------------
+schema:
+  module: models                          # top-level models.py
+  registry: OPENENV_SCHEMA               # dict exported by models.py
+
+  # Explicit type bindings (redundant if OPENENV_SCHEMA keys match, but
+  # included for clarity and forward-compatibility with spec_version 2).
+  observation: models.OfficeObservation
+  action:      models.OfficeAction
+  reward:      models.StepReward
+
+# ------------------------------------------------------------------------------
+# Episode configuration
+# ------------------------------------------------------------------------------
+episode:
+  max_steps: 30                           # matches MAX_STEPS in environment.py
+  tasks:
+    - id: easy_booking
+      display_name: "Easy: Book a Meeting"
+      description: >
+        Book a 30-minute meeting at 14:00 with at least one attendee.
+        Reward: +0.5 on goal completion.
+      difficulty: easy
+
+    - id: medium_alarm
+      display_name: "Medium: Set a Standup Alarm"
+      description: >
+        Locate the existing 09:00 Team Standup event and arm its alarm.
+        Reward: +0.5 on goal completion.
+      difficulty: medium
+
+    - id: hard_reschedule
+      display_name: "Hard: Cancel & Reschedule with Notification"
+      description: >
+        A cancellation notice appears in the inbox for the 09:00 standup.
+        The agent must (1) notify the boss via SEND_MESSAGE and
+        (2) reschedule the meeting to the first free 1-hour slot at or
+        after 15:00. Both sub-goals required for full reward.
+      difficulty: hard
+
+# ------------------------------------------------------------------------------
+# Reward specification (informational — used by leaderboard renderer)
+# ------------------------------------------------------------------------------
+reward:
+  range: [0.0, 1.0]
+  components:
+    - name: structural_correctness
+      weight: 0.20
+      description: "Action payload is well-formed and passes schema validation."
+    - name: task_progress
+      weight: 0.30
+      description: "A meaningful state change was achieved (event booked, alarm armed, etc.)."
+    - name: goal_completion
+      weight: 0.50
+      description: "All task-specific requirements are fully satisfied."
+    - name: step_penalty
+      weight: -0.05
+      description: "Applied every step to encourage minimum-length solutions."
+
+# ------------------------------------------------------------------------------
+# Reproducibility
+# ------------------------------------------------------------------------------
+seeding:
+  supported: true
+  parameter: seed                        # kwarg name in environment.reset()
+  eval_seeds: [0, 1, 2, 3, 4]           # fixed seeds used by the hackathon judge
+
+# ------------------------------------------------------------------------------
+# Dependencies
+# Must match requirements.txt / pyproject.toml exactly.
+# ------------------------------------------------------------------------------
+dependencies:
+  python: ">=3.11"
+  packages:
+    - openenv-core
+    - fastapi
+    - uvicorn[standard]
+    - pydantic>=2.0
+
+# ------------------------------------------------------------------------------
+# Docker / deployment
+# ------------------------------------------------------------------------------
+build:
+  dockerfile: Dockerfile
+  context: "."                           # build context = project root
+
+health_check:
+  path: /health                          # GET /health must return HTTP 200
+  interval_seconds: 10
+  timeout_seconds: 5
+
+# ------------------------------------------------------------------------------
+# Logging (integrates with OpenEnv's WandB connector)
+# ------------------------------------------------------------------------------
+logging:
+  level: INFO
+  wandb:
+    enabled: true
+    project: autonomou_office_scheduler
+    tags:
+      - pytorch-openenv-hackathon
+      - reinforcement-learning
+      - calendar-scheduling

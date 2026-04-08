@@ -1,0 +1,48 @@
+# Copyright (c) Meta Platforms, Inc. and affiliates.
+# All rights reserved.
+#
+# This source code is licensed under the BSD-style license found in the
+# LICENSE file in the root directory of this source tree.
+
+
+[build-system]
+requires = ["setuptools>=45", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "openenv-autonomou_office_scheduler"
+version = "0.1.0"
+description = "Autonomous Office Scheduler environment for OpenEnv"
+requires-python = ">=3.10"
+dependencies = [
+    # Core OpenEnv runtime
+    "openenv-core[core]>=0.2.1",
+    # Web server — required for openenv_serve + uv_run deployment modes
+    "fastapi>=0.111.0",
+    "uvicorn[standard]>=0.29.0",
+    # Data validation
+    "pydantic>=2.7.0,<3.0.0",
+    # HTTP client (used by client.py baseline script)
+    "requests>=2.31.0",
+    # OpenAI SDK (used by client.py baseline script)
+    "openai>=1.30.0",
+    # Env vars loader
+    "python-dotenv>=1.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-cov>=4.0.0",
+]
+
+# ── Entry points ─────────────────────────────────────────────────────────────
+# "server" script: enables `uv run server` and `python_module` deployment modes.
+# The validator specifically looks for a callable main() reachable from here.
+[project.scripts]
+server = "autonomou_office_scheduler.server.app:main"
+
+[tool.setuptools]
+include-package-data = true
+packages = ["autonomou_office_scheduler", "autonomou_office_scheduler.server"]
+package-dir = { "autonomou_office_scheduler" = ".", "autonomou_office_scheduler.server" = "server" }

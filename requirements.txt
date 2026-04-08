@@ -1,0 +1,24 @@
+# =============================================================================
+# requirements.txt — autonomous_office_scheduler
+# Uses exact package names from PyPI
+# =============================================================================
+
+# Install openenv-core from GitHub source (not on PyPI)
+openenv-core[core] @ git+https://github.com/meta-pytorch/OpenEnv.git
+
+# Web server
+fastapi>=0.111.0
+uvicorn[standard]>=0.29.0
+
+# Data validation
+pydantic>=2.7.0,<3.0.0
+
+# HTTP client
+requests>=2.31.0
+
+# OpenAI SDK
+openai>=1.30.0
+
+# Env vars
+python-dotenv>=1.0.0
+
